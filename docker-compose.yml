@@ -1,0 +1,53 @@
+services:
+  backend:
+    build: ./backend
+    container_name: asistente-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./vector_db:/app/vector_db
+      - ./uploads:/app/uploads
+      - ./asistente_academico.db:/app/asistente_academico.db
+    env_file:
+      - .env
+    depends_on:
+      - mcp-server
+    networks:
+      - asistente-net
+
+  mcp-server:
+    build: ./mcp_server
+    container_name: asistente-mcp
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./mcp_server:/app
+      - ./backend:/backend
+      - ./vector_db:/backend/vector_db
+    env_file:
+      - .env
+    environment:
+      - CHROMA_PERSIST_DIR=/backend/vector_db
+      - PYTHONPATH=/backend
+    networks:
+      - asistente-net
+
+  frontend:
+    build: ./frontend
+    container_name: asistente-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    env_file:
+      - .env
+    depends_on:
+      - backend
+    networks:
+      - asistente-net
+
+networks:
+  asistente-net:
+    driver: bridge
